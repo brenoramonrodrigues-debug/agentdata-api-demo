@@ -10,7 +10,7 @@ def configure_x402(app):
     from x402.http import HTTPFacilitatorClient, FacilitatorConfig, PaymentOption
     from x402.http.types import RouteConfig
     from x402.server import x402ResourceServer
-    from x402.extensions.bazaar import bazaar_resource_server_extension, declare_discovery_extension
+    from x402.extensions.bazaar import bazaar_resource_server_extension, declare_discovery_extension, OutputConfig
     from x402.mechanisms.evm.exact import ExactEvmServerScheme
     facilitator=os.getenv("X402_FACILITATOR_URL","")
     if not facilitator.startswith("https://"):
@@ -19,10 +19,10 @@ def configure_x402(app):
     server.register_extension(bazaar_resource_server_extension)
     server.register("eip155:84532",ExactEvmServerScheme())
     payment=PaymentOption(scheme="exact",price="$0.005",network="eip155:84532",pay_to=address)
-    routes={"GET /premium/sample":RouteConfig(accepts=[payment]), "POST /v1/extract":RouteConfig(accepts=[payment], extensions=declare_discovery_extension(
+    routes={"GET /premium/sample":RouteConfig(accepts=[payment]), "POST /v1/extract":RouteConfig(accepts=[payment], mime_type="application/json", description="Extract known fields from short text; no external AI required.", extensions=declare_discovery_extension(
         input={"text":"Honda Civic 2020 R$ 95.000","fields":["model","year","price_brl"]},
-        input_schema={"properties":{"text":{"type":"string","maxLength":4000},"fields":{"type":"array","items":{"type":"string"}}},"required":["text","fields"]},
-        output={"data":{"model":"Honda Civic","year":2020,"price_brl":95000},"unmatched_fields":[]}
+        input_schema={"properties":{"text":{"type":"string","maxLength":4000},"fields":{"type":"array","items":{"type":"string","enum":["model","year","mileage_km","price_brl","email"]}}},"required":["text","fields"]},
+        output=OutputConfig(example={"data":{"model":"Honda Civic","year":2020,"price_brl":95000},"unmatched_fields":[]})
     ))}
     app.add_middleware(PaymentMiddlewareASGI,routes=routes,server=server)
     return True
