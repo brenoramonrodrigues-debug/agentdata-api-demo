@@ -10,12 +10,19 @@ def configure_x402(app):
     from x402.http import HTTPFacilitatorClient, FacilitatorConfig, PaymentOption
     from x402.http.types import RouteConfig
     from x402.server import x402ResourceServer
+    from x402.extensions.bazaar import bazaar_resource_server_extension, declare_discovery_extension
     from x402.mechanisms.evm.exact import ExactEvmServerScheme
     facilitator=os.getenv("X402_FACILITATOR_URL","")
     if not facilitator.startswith("https://"):
         raise RuntimeError("Set X402_FACILITATOR_URL to a verified HTTPS Base Sepolia facilitator")
     server=x402ResourceServer(HTTPFacilitatorClient(FacilitatorConfig(url=facilitator)))
+    server.register_extension(bazaar_resource_server_extension)
     server.register("eip155:84532",ExactEvmServerScheme())
-    routes={"GET /premium/sample":RouteConfig(accepts=[PaymentOption(scheme="exact",price="$0.005",network="eip155:84532",pay_to=address)])}
+    payment=PaymentOption(scheme="exact",price="$0.005",network="eip155:84532",pay_to=address)
+    routes={"GET /premium/sample":RouteConfig(accepts=[payment]), "POST /v1/extract":RouteConfig(accepts=[payment], extensions=declare_discovery_extension(
+        input={"text":"Honda Civic 2020 R$ 95.000","fields":["model","year","price_brl"]},
+        input_schema={"properties":{"text":{"type":"string","maxLength":4000},"fields":{"type":"array","items":{"type":"string"}}},"required":["text","fields"]},
+        output={"data":{"model":"Honda Civic","year":2020,"price_brl":95000},"unmatched_fields":[]}
+    ))}
     app.add_middleware(PaymentMiddlewareASGI,routes=routes,server=server)
     return True
