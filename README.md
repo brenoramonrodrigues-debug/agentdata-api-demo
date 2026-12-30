@@ -29,3 +29,18 @@ O arquivo `render.yaml` configura Docker, o plano gratuito e a verificação de 
 pytest -q
 ```
 O GitHub Actions também executa testes em cada envio.
+
+## Agent extraction (development branch)
+Supported fields: model, year, mileage_km, price_brl, email. Unsupported or missing fields return null. This is deterministic pattern matching, not general-purpose AI. Use synthetic data only.
+- POST /v1/extract/preview: free, maximum 500 characters.
+- POST /v1/extract: maximum 4000 characters, x402 testnet when enabled.
+
+Example:
+```bash
+curl -X POST http://localhost:8000/v1/extract/preview \
+  -H 'Content-Type: application/json' \
+  -d '{"text":"Honda Civic 2020 R$ 95.000","fields":["model","year","price_brl"]}'
+```
+
+### Testnet only
+Set X402_ENABLED=true, X402_TESTNET_ADDRESS to your dedicated public EVM receiving address, and X402_FACILITATOR_URL=https://x402.org/facilitator. Never put private keys in server configuration. Use a separate test buyer wallet and test USDC on Base Sepolia. The route price is $0.005 test USDC. The middleware must return 402 without payment and 200 after a valid test payment. Do not merge or deploy until CI passes and the full flow is verified. The public Bazaar may not index testnet services.
